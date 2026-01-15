@@ -1,298 +1,211 @@
----- TASK1 CREATE DATABASE p1_retail_db;
---- 1. Database Setup
----- Database Creation: The project starts by creating a database named p1_retail_db.
--- Table Creation: A table named retail_sales is created to store the sales data.
- -- The table structure includes columns for transaction ID, sale date, sale time, customer ID, gender, age, product category, quantity sold, price per unit, cost of goods sold (COGS), and total sale amount.
+/* =========================================================
+   PROJECT: Retail Sales Analysis
+   DATABASE: p1_retail_db
+   ========================================================= */
 
 
--- Made by sql itself
+/* =========================
+   1. DATABASE SETUP
+   ========================= */
 
--- Task2
---- 2. Data Exploration & Cleaning
----  Record Count: Determine the total number of records in the dataset.
--- Customer Count: Find out how many unique customers are in the dataset.
---- Category Count: Identify all unique product categories in the dataset.
----  Null Value Check: Check for any null values in the dataset and delete records with missing data
+CREATE DATABASE IF NOT EXISTS p1_retail_db;
+USE p1_retail_db;
 
-
-
-alter table retail_sales
-add column order_ int auto_increment  primary key;
+/* 
+Assumption: Table `retail_sales` already exists 
+and contains raw imported data.
+*/
 
 
-alter table retail_sales
-modify column order_ int auto_increment first;
+/* =========================
+   2. ADD A ROW NUMBER (PRIMARY KEY)
+   ========================= */
 
-alter table retail_sales
-change column `order` `row_number`  int auto_increment;
-
-select count(*) into @column_count
-from information_schema.columns
-where table_name ='retail_sales';
-
-select count(*) into @row__count
-from retail_sales ;
-
- select (@column_count-1)*@row__count as total_dataset;
-
-select distinct customer_id
-from retail_sales
-order by customer_id;
- 
-select count( distinct customer_id) from retail_sales;
+ALTER TABLE retail_sales
+ADD COLUMN row_number INT AUTO_INCREMENT PRIMARY KEY FIRST;
 
 
-select DISTINCT category from retail_sales;
+/* =========================
+   3. BASIC DATA EXPLORATION
+   ========================= */
 
-select * from retail_sales
-where transactions_id is null or 
-sale_date  is null or 
-sale_time is null or  
-customer_id  is null or 
-gender  is null or 
-age  is null or 
-category  is null or 
-quantiy  is null or 
-price_per_unit  is null or 
-cogs  is null or 
-total_sale is null ;
+-- Total rows
+SELECT COUNT(*) AS total_rows FROM retail_sales;
 
-delete from retail_sales
-where transactions_id is null or 
-sale_date  is null or 
-sale_time is null or  
-customer_id  is null or 
-gender  is null or 
-age  is null or 
-category  is null or 
-quantiy  is null or 
-price_per_unit  is null or 
-cogs  is null or 
-total_sale is null;
+-- Total columns
+SELECT COUNT(*) AS total_columns
+FROM information_schema.columns
+WHERE table_name = 'retail_sales';
 
-set sql_safe_updates = 0;
+-- Total cells in dataset
+SELECT 
+    (SELECT COUNT(*) FROM retail_sales) *
+    (SELECT COUNT(*) FROM information_schema.columns WHERE table_name='retail_sales')
+    AS total_cells;
+
+-- Unique customers
+SELECT COUNT(DISTINCT customer_id) AS unique_customers
+FROM retail_sales;
+
+-- Unique categories
+SELECT DISTINCT category FROM retail_sales;
 
 
- select * from retail_sales
- where customer_id = '64' and
- category = 'beauty';
- 
- select * from retail_sales
-where sale_date = '05/11/2022'; -- not working
+/* =========================
+   4. NULL VALUE CHECK & CLEANING
+   ========================= */
 
-UPDATE retail_sales 
-set sale_date = str_to_date();
-
-create table draft(
-sale_date text);
-
-
-insert into draft(sale_date)
-select sale_date from retail_sales;
- select * from draft;
- set sql_safe_updates = 0;
- update draft 
- set sale_date = str_to_date(sale_date, '%Y-%m-%d');
- 
- select sale_date,
-str_to_date(sale_date, '%Y-%m-%d')
-from draft;
- 
-alter table draft 
-add column data_trans DATE;
- --- don't need that'
- 
- insert into data_trans.draft
- select sale_date,
- str_to_date(sale_date,'%Y-%m-%d')
- from draft;       --- this too
-  
-alter table   draft
-drop column data_trans;
-
-update  retail_sales
-set sale_date=case when
-sale_date like '%/%' then str_to_date(sale_date,'%m/%d/Y')
-when sale_date like '%-%' then str_to_date(sale_date,'%Y-%m-d')
-else null
-end;
-  
-  
-  select sale_date,
-  str_to_date(sale_date,'%m/%d/%Y') test1
-  from retail_sales
-  where sale_date like '%/%'
-  limit 20;
-select sale_date,
-  str_to_date(sale_date, '%Y-%m-%d')
-  from retail_sales
-  where sale_date like '%-%'
-  limit 20;
-  
-  select sale_date,
-str_to_date(sale_date, '%Y-%m-%d')
-from retail_sales;
-  
-  select sale_date,
-  str_to_date(sale_date, '%m/%d/%Y')
-  from retail_sales;
-  set sql_safe_updates = 0;
-  update retail_sales
-  set sale_date = str_to_date(sale_date, '%m/%d/%Y');
-  
-  select * from retail_sales;
-  
-   alter table retail_sales
-   modify column sale_date date;
-   
-   select * 
-   from retail_sales
-   where sale_date = '2022-11-05';
-   
-   select * from retail_sales
-   where category = 'Clothing' and
-   quantiy >= 4 and date_format(sale_date, '%Y-%m') = '2022-11';
-   
-   select * from retail_sales
-   where month(sale_date) = 11
-   and year(sale_date) = 2022;
-    
-   select  category, sum(total_sale)
-   from retail_sales
-   group by category;
-   
-   SELECT 
-    category,
-    SUM(total_sale) as net_sale,
-    COUNT(*) as total_orders
+-- Find rows with any NULLs
+SELECT *
 FROM retail_sales
-GROUP BY 1;
+WHERE transactions_id IS NULL 
+   OR sale_date IS NULL
+   OR sale_time IS NULL
+   OR customer_id IS NULL
+   OR gender IS NULL
+   OR age IS NULL
+   OR category IS NULL
+   OR quantiy IS NULL
+   OR price_per_unit IS NULL
+   OR cogs IS NULL
+   OR total_sale IS NULL;
 
-    select  category, sum(total_sale)
-   from retail_sales
-   group by 1;
+-- Disable safe mode
+SET sql_safe_updates = 0;
 
--- Write a SQL query to find the average age of customers who purchased items from the 'Beauty' category.:
-
-select round(avg(age))
-from retail_sales
-where category = 'Beauty';
-   
--- Write a SQL query to find all transactions where the total_sale is greater than 1000.:
-
-select  * from retail_sales
-where total_sale  > 1000; 
-
- select transactions_id, gender, (select count(transactions_id)
- from retail_sales
- where gender =  'Male')
- from retail_sales
- where gender = 'Male'
- order by transactions_id
- ;
-  
-  
-  
-  select count(transactions_id)
- from retail_sales
- where gender =  'Male';
- 
- 
- -- 7. Write a SQL query to calculate the average sale for each month. Find out best selling month in each year:
- select date_format(sale_date, '%M %Y') sale_month, count(*) total
- from retail_sales
- group by sale_month
- order by sale_month;
- 
- 
-select date_format(sale_date, '%M %Y') as sale_month, count(*) total, avg(total_sale)
- from retail_sales
- group by sale_date
- order by sale_date;
- 
-select date_format(sale_date, '%M , %Y') from retail_sales
-order by sale_date;
-
-alter table retail_sales
-add column sale_month date;
-
-update draft 
-set sale_date =(select date_format(sale_date, '%M , %Y') from retail_sales
-order by sale_date);
-set sql_safe_updates = 0;
+-- Delete dirty rows
+DELETE FROM retail_sales
+WHERE transactions_id IS NULL 
+   OR sale_date IS NULL
+   OR sale_time IS NULL
+   OR customer_id IS NULL
+   OR gender IS NULL
+   OR age IS NULL
+   OR category IS NULL
+   OR quantiy IS NULL
+   OR price_per_unit IS NULL
+   OR cogs IS NULL
+   OR total_sale IS NULL;
 
 
-
-
-
-update retail_sales
-set sale_date = date_format( sale_date, '%M , %Y' );
-
-select date_format( sale_date, '%M , %Y' ) from retail_sales;
-
-
-alter table retail_sales add column formatted VARCHAR(50);
-update retail_sales
-set formatted = date_format( sale_date, '%M , %Y' );
-
-select DISTINCT formatted from retail_sales
-order by sale_date;
-
-ALTER TABLE retail_sales ADD COLUMN sale_date_copy DATE;
+/* =========================
+   5. FIX SALE_DATE FORMAT
+   (Some rows have / some have -)
+   ========================= */
 
 UPDATE retail_sales
-SET sale_date_copy = sale_date;
+SET sale_date = CASE 
+    WHEN sale_date LIKE '%/%' THEN STR_TO_DATE(sale_date, '%m/%d/%Y')
+    WHEN sale_date LIKE '%-%' THEN STR_TO_DATE(sale_date, '%Y-%m-%d')
+    ELSE NULL
+END;
 
-UPDATE retail_sales
-SET sale_date = DATE_FORMAT(sale_date, '%Y , %M');
+-- Convert column type to DATE
+ALTER TABLE retail_sales
+MODIFY COLUMN sale_date DATE;
 
 
--- 7th failed and 8 Write a SQL query to find the top 5 customers based on the highest total sales **:;
+/* =========================
+   6. BASIC FILTER QUERIES
+   ========================= */
+
+-- Sales on specific date
+SELECT *
+FROM retail_sales
+WHERE sale_date = '2022-11-05';
+
+-- Clothing category, quantity >=4, November 2022
+SELECT *
+FROM retail_sales
+WHERE category = 'Clothing'
+  AND quantiy >= 4
+  AND YEAR(sale_date) = 2022
+  AND MONTH(sale_date) = 11;
 
 
-select  customer_id ,
- total_sale ,
- rank() over(order by total_sale desc) from retail_sales
-order by total_sale desc
-limit 5;
--- Write a SQL query to find the number of unique customers who purchased items from each category.:
+/* =========================
+   7. SALES AGGREGATIONS
+   ========================= */
 
-select customer_id
-from retail_sales
-group by customer_id
-having(count(distinct category)) = 3;
+-- Total sales by category
+SELECT 
+    category, 
+    SUM(total_sale) AS total_sales
+FROM retail_sales
+GROUP BY category;
+
+-- Total orders and net sales by category
+SELECT 
+    category,
+    SUM(total_sale) AS net_sale,
+    COUNT(*) AS total_orders
+FROM retail_sales
+GROUP BY category;
+
+
+/* =========================
+   8. CUSTOMER ANALYSIS
+   ========================= */
+
+-- Average age of customers who bought Beauty products
+SELECT ROUND(AVG(age)) AS avg_age
+FROM retail_sales
+WHERE category = 'Beauty';
+
+-- Transactions where total_sale > 1000
+SELECT *
+FROM retail_sales
+WHERE total_sale > 1000;
+
+-- Count of male customers
+SELECT COUNT(*) AS male_count
+FROM retail_sales
+WHERE gender = 'Male';
+
+
+/* =========================
+   9. MONTHLY SALES ANALYSIS
+   ========================= */
+
+-- Average sale per month
+SELECT 
+    YEAR(sale_date) AS year_,
+    MONTH(sale_date) AS month_,
+    AVG(total_sale) AS avg_monthly_sale
+FROM retail_sales
+GROUP BY YEAR(sale_date), MONTH(sale_date)
+ORDER BY year_, month_;
+
+
+/* =========================
+   10. TOP 5 CUSTOMERS BY TOTAL SPENDING
+   ========================= */
 
 SELECT 
-    category,    
-    COUNT(DISTINCT customer_id) as cnt_unique_cs
+    customer_id,
+    SUM(total_sale) AS total_spent
 FROM retail_sales
-GROUP BY category; -- this is false , from the answers
+GROUP BY customer_id
+ORDER BY total_spent DESC
+LIMIT 5;
 
 
--- Write a SQL query to create each shift and number of orders (Example Morning <12, Afternoon Between 12 & 17, Evening >17):
+/* =========================
+   11. UNIQUE CUSTOMERS PER CATEGORY
+   ========================= */
 
-alter table retail_sales
-add COLUMN fixed_sales_time time;
-set sql_safe_updates = 0;
+SELECT 
+    category,
+    COUNT(DISTINCT customer_id) AS unique_customers
+FROM retail_sales
+GROUP BY category;
 
-update retail_sales
-set fixed_sales_time = str_to_date(sale_time, '%H:%i:%s');
-alter table retail_sales
-add COLUMN fixed_sales_time_text varchar(50);
 
-update retail_sales
-set fixed_sales_time_text = case 
-when time(fixed_sales_time) between '07:00:00' and '12:00:00' then  'morning_shift'
-when time(fixed_sales_time) between '12:00:00' and '17:00:00' then  'afternoon_shift'
-when time(fixed_sales_time) between '17:00:00' and '22:00:00' then  'evening_shift'
-else 'night_shift'
-end;
+/* =========================
+   12. SHIFT ANALYSIS (Morning / Afternoon / Evening)
+   ========================= */
 
-SELECT fixed_sales_time_text, sum(quantiy)
-from retail_sales
-group by fixed_sales_time_text;
-
-WITH hourly_sale AS (
+WITH hourly_sales AS (
     SELECT *,
         CASE
             WHEN TIME(sale_time) BETWEEN '00:00:00' AND '11:59:59' THEN 'Morning'
@@ -300,16 +213,14 @@ WITH hourly_sale AS (
             ELSE 'Evening'
         END AS shift
     FROM retail_sales
-    WHERE sale_time IS NOT NULL
 )
 SELECT 
     shift,
     SUM(quantiy) AS total_quantity
-FROM hourly_sale
+FROM hourly_sales
 GROUP BY shift;
-;
-SELECT  sum(quantiy)
-from retail_sales
 
 
--- ----------------------------------------------------------------------------------------------------------------------------------------------------------
+/* =========================
+   END OF PROJECT SCRIPT
+   ========================= */
